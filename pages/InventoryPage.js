@@ -5,7 +5,10 @@ const { expect } = require('@playwright/test');
 exports.InventoryPage = class InventoryPage extends BasePage {
   constructor(page) {
     super(page);
-    this.sortDropdown = '[data-test="product_sort_container"]';
+    // FIX: Use "getByRole" which finds the element by its function (Combobox).
+    // This is much stronger than using CSS classes or IDs.
+    this.sortDropdown = page.getByRole('combobox'); 
+    
     this.itemPrices = '.inventory_item_price';
     this.itemNames = '.inventory_item_name'; 
     this.addToCartButtons = 'button[id^="add-to-cart"]';
@@ -29,13 +32,13 @@ exports.InventoryPage = class InventoryPage extends BasePage {
 
   // --- COMPLEX METHODS ---
   async sortItemsBy(option) {
-    // 1. ACTIONABILITY FIX: Wait for dropdown to be visible (Fixes 30s Timeout)
-    await this.page.waitForSelector(this.sortDropdown, { state: 'visible' });
+    // 1. Wait for the dropdown (combobox) to be visible
+    await this.sortDropdown.waitFor({ state: 'visible' });
 
-    // 2. Select the option
-    await this.page.selectOption(this.sortDropdown, option);
+    // 2. Select the option directly on the locator
+    await this.sortDropdown.selectOption(option);
     
-    // 3. RACE CONDITION FIX: Wait for the UI to finish shuffling!
+    // 3. Wait for the UI to finish shuffling!
     if (option === 'lohi') {
       await expect(this.page.locator(this.itemNames).first()).toHaveText('Sauce Labs Onesie');
     }
@@ -45,9 +48,6 @@ exports.InventoryPage = class InventoryPage extends BasePage {
     const priceStrings = await this.page.locator(this.itemPrices).allInnerTexts();
     const prices = priceStrings.map(p => parseFloat(p.replace('$', '')));
     const sortedPrices = [...prices].sort((a, b) => a - b);
-    
-    console.log('UI Prices:', prices);      
-    console.log('Math Prices:', sortedPrices); 
     
     expect(JSON.stringify(prices)).toEqual(JSON.stringify(sortedPrices));
   }

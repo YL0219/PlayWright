@@ -1,5 +1,6 @@
 // @ts-nocheck
 const { BasePage } = require('./BasePage');
+const { expect } = require('@playwright/test'); // <--- Make sure this is here!
 
 exports.LoginPage = class LoginPage extends BasePage {
   constructor(page) {
@@ -17,16 +18,16 @@ exports.LoginPage = class LoginPage extends BasePage {
 
   async goto() { await this.navigate(); }
 
-  // FIX: Just do the action. Don't assume the result.
   async login(username, password) {
     await this.page.fill(this.usernameInput, username);
     await this.page.fill(this.passwordInput, password);
     await this.waitAndClick(this.loginButton);
   }
 
-  // NEW METHOD: Call this explicitly when you expect success
+  // UPDATED: The "Anchor" method
   async verifyLoginSuccess() {
     await this.page.waitForURL(/inventory.html/);
+    await expect(this.page.locator('.title')).toHaveText('Products');
   }
 
   async validateErrorMessage(expectedText) {
